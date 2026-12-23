@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>NDS Page 12 — Employment & Income</title>
+  <style>
+    :root {
+      --nds-teal: #006463;
+      --nds-teal-dark: #00504F;
+      --text: #202124;
+      --option-text: #41474a;
+      --muted: #626b70;
+      --border: #a9b9b8;
+      --error: #b42318;
+      --error-bg: #fff4f2;
+      --soft: #f5f9f8;
+      --pink: #ff2a79;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 4px 2px 10px; background: transparent; color: var(--text); }
+    .widget { width: 100%; max-width: 760px; margin: 0 auto; }
+    .section { margin: 0 0 25px; }
+    .question { margin: 0 0 11px; color: #202124; font-size: 15px; line-height: 1.45; font-weight: 600; }
+    .required { color: #d12c36; }
+    .hint { margin: -4px 0 9px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+    .options { display: grid; gap: 3px; }
+    .option { display: flex; align-items: center; gap: 10px; min-height: 29px; padding: 3px 1px; cursor: pointer; }
+    .option input {
+      appearance: none; -webkit-appearance: none; flex: 0 0 20px; width: 20px; height: 20px;
+      margin: 0; border: 1.4px solid #7f9e9c; border-radius: 2px; background: #fff;
+      display: grid; place-content: center; cursor: pointer;
+    }
+    .option input:checked { background: var(--nds-teal); border-color: var(--nds-teal); }
+    .option input:checked::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg); margin-top: -2px; }
+    .option input:focus-visible, .radio-option input:focus-visible { outline: 2px solid rgba(255,42,121,.55); outline-offset: 2px; }
+    .option span { color: var(--option-text); font-size: 14px; line-height: 1.4; }
+    .other-panel { margin: 7px 0 3px 30px; }
+    .field-label { display: block; margin: 0 0 5px; color: #333; font-size: 13px; font-weight: 600; }
+    .text-input { width: 100%; min-height: 39px; padding: 9px 11px; border: 1px solid #b8c5c4; border-radius: 3px; background: #fff; color: #202124; font: inherit; font-size: 14px; }
+    .text-input:focus { outline: 2px solid rgba(0,100,99,.16); border-color: var(--nds-teal); }
+    .clarification { margin: 18px 0 0; padding: 14px 15px; border: 1px solid #cbdad8; border-left: 3px solid var(--nds-teal); background: var(--soft); }
+    .clarification[hidden], .other-panel[hidden] { display: none; }
+    .clarification-title { margin: 0 0 7px; color: #202124; font-size: 14px; line-height: 1.4; font-weight: 700; }
+    .clarification-copy { margin: 0 0 11px; color: #42494b; font-size: 13px; line-height: 1.5; }
+    .radio-options { display: grid; gap: 8px; }
+    .radio-option { display: flex; align-items: center; gap: 9px; cursor: pointer; color: var(--option-text); font-size: 14px; line-height: 1.4; }
+    .radio-option input { appearance: none; -webkit-appearance: none; width: 18px; height: 18px; flex: 0 0 18px; margin: 0; border: 1.4px solid #7f9e9c; border-radius: 50%; background: #fff; display: grid; place-content: center; }
+    .radio-option input:checked { border-color: var(--nds-teal); }
+    .radio-option input:checked::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--nds-teal); }
+    .error { display: none; margin: 9px 0 0; color: var(--error); font-size: 12px; line-height: 1.4; }
+    .error.visible { display: block; }
+    .review-note { display: none; margin: 10px 0 0; padding: 9px 10px; border-left: 3px solid var(--nds-teal); background: #eef6f5; color: #254443; font-size: 12px; line-height: 1.45; }
+    .review-note.visible { display: block; }
+    .dev-tools { display: none; margin-top: 17px; padding-top: 12px; border-top: 1px dashed #cbdad8; }
+    body.dev .dev-tools { display: block; }
+    .dev-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .dev-button { border: 0; border-radius: 4px; padding: 9px 13px; background: var(--nds-teal); color: white; font-weight: 600; cursor: pointer; }
+    .dev-button.secondary { background: #e6f2f1; color: var(--nds-teal-dark); }
+    .dev-status { margin-top: 9px; color: var(--muted); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+    @media (max-width: 440px) { .question { font-size: 14px; } .option { min-height: 32px; } .option span, .radio-option { font-size: 13px; } }
+  </style>
+</head>
+<body>
+  <main class="widget">
+    <section class="section" aria-labelledby="employmentQuestion">
+      <h2 class="question" id="employmentQuestion">What best describes the employment situation of the relevant household members? <span class="required">*</span></h2>
+      <div class="options" id="employmentOptions" role="group" aria-labelledby="employmentQuestion">
+        <label class="option"><input type="checkbox" value="Employed full-time/part-time"><span>Employed full-time/part-time</span></label>
+        <label class="option"><input type="checkbox" value="Self-employed"><span>Self-employed</span></label>
+        <label class="option"><input type="checkbox" value="Retired"><span>Retired</span></label>
+        <label class="option"><input type="checkbox" value="Unemployed"><span>Unemployed</span></label>
+        <label class="option"><input type="checkbox" value="Student"><span>Student</span></label>
+        <label class="option"><input type="checkbox" value="Caregiver/homemaker"><span>Caregiver/homemaker</span></label>
+        <label class="option"><input type="checkbox" value="Unable to work"><span>Unable to work</span></label>
+        <label class="option"><input type="checkbox" value="Other"><span>Other</span></label>
+        <label class="option"><input type="checkbox" value="Unsure"><span>Unsure</span></label>
+      </div>
+      <div class="other-panel" id="employmentOtherPanel" hidden>
+        <label class="field-label" for="employmentOther">Please specify (optional)</label>
+        <input class="text-input" id="employmentOther" type="text" maxlength="500" placeholder="Please describe the other employment situation">
+      </div>
+      <p class="error" id="employmentError" role="alert" aria-live="polite">Please select at least one employment option.</p>
+    </section>
+
+    <section class="section" aria-labelledby="incomeQuestion">
+      <h2 class="question" id="incomeQuestion">What types of income does the household receive? <span class="required">*</span></h2>
+      <div class="options" id="incomeOptions" role="group" aria-labelledby="incomeQuestion">
+        <label class="option"><input type="checkbox" value="Wages"><span>Wages</span></label>
+        <label class="option"><input type="checkbox" value="Self-employment"><span>Self-employment</span></label>
+        <label class="option"><input type="checkbox" value="Retirement"><span>Retirement</span></label>
+        <label class="option"><input type="checkbox" value="Social Security"><span>Social Security</span></label>
+        <label class="option"><input type="checkbox" value="Unemployment"><span>Unemployment</span></label>
+        <label class="option"><input type="checkbox" value="No income"><span>No income</span></label>
+        <label class="option"><input type="checkbox" value="Unsure/prefer to discuss"><span>Unsure/prefer to discuss</span></label>
+        <label class="option"><input type="checkbox" value="Other"><span>Other</span></label>
+      </div>
+      <div class="other-panel" id="incomeOtherPanel" hidden>
+        <label class="field-label" for="incomeOther">Please specify (optional)</label>
+        <input class="text-input" id="incomeOther" type="text" maxlength="500" placeholder="Please describe the other income source">
+      </div>
+      <p class="error" id="incomeError" role="alert" aria-live="polite">Please select at least one income option.</p>
+    </section>
+
+    <section class="clarification" id="clarificationPanel" aria-labelledby="clarificationTitle" hidden>
+      <h3 class="clarification-title" id="clarificationTitle">Let's confirm your household income information.</h3>
+      <p class="clarification-copy">You indicated that one or more household members are employed or self-employed but receive no income. Is this correct?</p>
+      <div class="radio-options" role="radiogroup" aria-label="Income clarification">
+        <label class="radio-option"><input type="radio" name="incomeClarification" value="confirmed"><span>Yes, this is correct.</span></label>
+        <label class="radio-option"><input type="radio" name="incomeClarification" value="review"><span>I'd like to review my answers.</span></label>
+        <label class="radio-option"><input type="radio" name="incomeClarification" value="discuss"><span>I'd prefer to discuss this with NDS.</span></label>
+      </div>
+      <p class="error" id="clarificationError" role="alert" aria-live="polite">Please select a response before continuing.</p>
+      <p class="review-note" id="reviewNote">Please review your employment and income selections above. Update either answer as needed, then click Next again.</p>
+    </section>
+
+    <section class="dev-tools" aria-label="Standalone test controls">
+      <div class="dev-actions">
+        <button class="dev-button" id="testNext" type="button">Test Next / Validate</button>
+        <button class="dev-button secondary" id="reset" type="button">Reset all</button>
+      </div>
+      <div class="dev-status" id="devStatus">Standalone preview mode. Jotform connection is inactive.</div>
+    </section>
+  </main>
+
+  <script src="https://js.jotform.com/JotFormCustomWidget.min.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const params = new URLSearchParams(location.search);
+    const isDev = params.get('dev') === '1';
+    if (isDev) document.body.classList.add('dev');
+
+    const employmentInputs = [...document.querySelectorAll('#employmentOptions input')];
+    const incomeInputs = [...document.querySelectorAll('#incomeOptions input')];
+    const employmentOtherPanel = document.getElementById('employmentOtherPanel');
+    const incomeOtherPanel = document.getElementById('incomeOtherPanel');
+    const employmentOther = document.getElementById('employmentOther');
+    const incomeOther = document.getElementById('incomeOther');
+    const employmentError = document.getElementById('employmentError');
+    const incomeError = document.getElementById('incomeError');
+    const clarificationPanel = document.getElementById('clarificationPanel');
+    const clarificationError = document.getElementById('clarificationError');
+    const reviewNote = document.getElementById('reviewNote');
+    const devStatus = document.getElementById('devStatus');
+    let widgetReady = false;
+    let clarificationWasApplicable = false;
+
+    const selected = inputs => inputs.filter(i => i.checked).map(i => i.value);
+    const getClarification = () => document.querySelector('input[name="incomeClarification"]:checked')?.value || '';
+    const setClarification = value => document.querySelectorAll('input[name="incomeClarification"]').forEach(r => r.checked = r.value === value);
+
+    function normalizeExclusive(inputs, exclusiveValue, changed) {
+      if (changed.checked && changed.value === exclusiveValue) {
+        inputs.forEach(input => { if (input !== changed) input.checked = false; });
+      } else if (changed.checked && changed.value !== exclusiveValue) {
+        const exclusive = inputs.find(input => input.value === exclusiveValue);
+        if (exclusive) exclusive.checked = false;
+      }
+    }
+
+    function isClarificationApplicable() {
+      const employment = selected(employmentInputs);
+      const income = selected(incomeInputs);
+      return employment.some(v => v === 'Employed full-time/part-time' || v === 'Self-employed') && income.includes('No income');
+    }
+
+    function clearClarification() {
+      setClarification('');
+      clarificationError.classList.remove('visible');
+      reviewNote.classList.remove('visible');
+    }
+
+    function updateClarification(resetIfChanged) {
+      const applicable = isClarificationApplicable();
+      if (resetIfChanged && clarificationWasApplicable !== applicable) clearClarification();
+      if (!applicable) clearClarification();
+      clarificationPanel.hidden = !applicable;
+      clarificationWasApplicable = applicable;
+      requestResize();
+    }
+
+    function updateOther(inputs, panel, field) {
+      const show = selected(inputs).includes('Other');
+      panel.hidden = !show;
+      if (!show) field.value = '';
+    }
+
+    function payload() {
+      const employment = selected(employmentInputs);
+      const income = selected(incomeInputs);
+      const applicable = isClarificationApplicable();
+      const clarification = applicable ? getClarification() : '';
+      return {
+        employment: {
+          selected: employment,
+          unsure: employment.includes('Unsure'),
+          other_selected: employment.includes('Other'),
+          other_explanation: employment.includes('Other') ? employmentOther.value.trim() : ''
+        },
+        income: {
+          selected: income,
+          no_income: income.includes('No income'),
+          unsure_or_prefer_to_discuss: income.includes('Unsure/prefer to discuss'),
+          other_selected: income.includes('Other'),
+          other_explanation: income.includes('Other') ? incomeOther.value.trim() : ''
+        },
+        clarification: {
+          applicable: applicable,
+          response: clarification,
+          confirmed_no_income: clarification === 'confirmed',
+          professional_follow_up: clarification === 'discuss',
+          review_requested: clarification === 'review'
+        }
+      };
+    }
+
+    function showError(el, show) { el.classList.toggle('visible', !!show); }
+
+    function render() {
+      employmentInputs.forEach(i => i.closest('.option').classList.toggle('selected', i.checked));
+      incomeInputs.forEach(i => i.closest('.option').classList.toggle('selected', i.checked));
+      updateOther(employmentInputs, employmentOtherPanel, employmentOther);
+      updateOther(incomeInputs, incomeOtherPanel, incomeOther);
+      updateClarification(true);
+      sendLiveValue();
+      requestResize();
+    }
+
+    function requestResize() {
+      if (widgetReady && window.JFCustomWidget?.requestFrameResize) {
+        requestAnimationFrame(() => window.JFCustomWidget.requestFrameResize({ height: document.documentElement.scrollHeight + 6 }));
+      }
+    }
+
+    function sendLiveValue() {
+      const value = JSON.stringify(payload());
+      if (widgetReady && window.JFCustomWidget?.sendData) window.JFCustomWidget.sendData({ value });
+      if (isDev && devStatus) devStatus.textContent = 'Current widget value: ' + value;
+    }
+
+    function handleEmploymentChange(input) {
+      if (getClarification()) clearClarification();
+      normalizeExclusive(employmentInputs, 'Unsure', input);
+      showError(employmentError, false);
+      render();
+    }
+    function handleIncomeChange(input) {
+      if (getClarification()) clearClarification();
+      normalizeExclusive(incomeInputs, input.value === 'No income' || input.value === 'Unsure/prefer to discuss' ? input.value : (input.checked ? '' : '__none__'), input);
+      // No income and Unsure/prefer to discuss are both exclusive against all other income choices and each other.
+      if (input.checked && (input.value === 'No income' || input.value === 'Unsure/prefer to discuss')) {
+        incomeInputs.forEach(other => { if (other !== input) other.checked = false; });
+      } else if (input.checked) {
+        incomeInputs.forEach(other => { if (other.value === 'No income' || other.value === 'Unsure/prefer to discuss') other.checked = false; });
+      }
+      showError(incomeError, false);
+      render();
+    }
+
+    employmentInputs.forEach(input => input.addEventListener('change', () => handleEmploymentChange(input)));
+    incomeInputs.forEach(input => input.addEventListener('change', () => handleIncomeChange(input)));
+    [employmentOther, incomeOther].forEach(input => input.addEventListener('input', sendLiveValue));
+    document.querySelectorAll('input[name="incomeClarification"]').forEach(r => r.addEventListener('change', () => {
+      showError(clarificationError, false);
+      reviewNote.classList.toggle('visible', getClarification() === 'review');
+      sendLiveValue();
+      requestResize();
+    }));
+
+    function validateAndSend() {
+      const employmentValid = selected(employmentInputs).length > 0;
+      const incomeValid = selected(incomeInputs).length > 0;
+      const applicable = isClarificationApplicable();
+      const response = getClarification();
+      const clarificationValid = !applicable || (response !== '' && response !== 'review');
+      showError(employmentError, !employmentValid);
+      showError(incomeError, !incomeValid);
+      showError(clarificationError, applicable && response === '');
+      reviewNote.classList.toggle('visible', applicable && response === 'review');
+      const valid = employmentValid && incomeValid && clarificationValid;
+      const value = JSON.stringify(payload());
+      if (widgetReady && window.JFCustomWidget?.sendSubmit) window.JFCustomWidget.sendSubmit({ valid, value });
+      if (isDev) {
+        devStatus.textContent = valid ? 'VALID — ready to proceed. ' + value : (response === 'review' ? 'REVIEW REQUESTED — revise the selections above, then try Next again.' : 'INVALID — complete the highlighted question(s) or clarification. ' + value);
+      }
+      if (!employmentValid) document.getElementById('employmentQuestion').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      else if (!incomeValid) document.getElementById('incomeQuestion').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      else if (!clarificationValid) clarificationPanel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      requestResize();
+      return valid;
+    }
+
+    function applyPayload(raw) {
+      let data = raw;
+      try { if (typeof raw === 'string') data = JSON.parse(raw); } catch (_) { data = null; }
+      if (!data || typeof data !== 'object') data = {};
+      const employment = data.employment || {};
+      const income = data.income || {};
+      const setSelections = (inputs, values, exclusiveValues) => {
+        const allowed = new Set(inputs.map(i => i.value));
+        let vals = [...new Set((Array.isArray(values) ? values : []).filter(v => allowed.has(v)))];
+        const chosenExclusive = vals.find(v => exclusiveValues.includes(v));
+        if (chosenExclusive) vals = [chosenExclusive];
+        inputs.forEach(i => i.checked = vals.includes(i.value));
+      };
+      setSelections(employmentInputs, employment.selected || data.employment_situations || [], ['Unsure']);
+      setSelections(incomeInputs, income.selected || [], ['No income', 'Unsure/prefer to discuss']);
+      employmentOther.value = employment.other_explanation || '';
+      incomeOther.value = income.other_explanation || '';
+      const clar = data.clarification || {};
+      setClarification(clar.response || '');
+      employmentError.classList.remove('visible');
+      incomeError.classList.remove('visible');
+      clarificationError.classList.remove('visible');
+      reviewNote.classList.remove('visible');
+      clarificationWasApplicable = isClarificationApplicable();
+      render();
+    }
+
+    if (window.JFCustomWidget?.subscribe) {
+      window.JFCustomWidget.subscribe('ready', function (event) {
+        widgetReady = true;
+        applyPayload(event && event.value ? event.value : '');
+        window.JFCustomWidget.subscribe('submit', validateAndSend);
+        requestResize();
+      });
+    } else if (isDev) {
+      applyPayload('');
+    }
+
+    if (isDev) {
+      document.getElementById('testNext').addEventListener('click', validateAndSend);
+      document.getElementById('reset').addEventListener('click', () => applyPayload(''));
+    }
+    render();
+  })();
+  </script>
+</body>
+</html>
