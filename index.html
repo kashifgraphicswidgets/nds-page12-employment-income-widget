@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NDS Page 12 - Employment and Income Information</title>
+
+<!-- Jotform Custom Widget library (official URL first, Jotform's widget CDN build as a fallback). -->
+<script src="https://js.jotform.com/JotFormCustomWidget.min.js"></script>
+<script>
+  if (typeof window.JFCustomWidget === "undefined") {
+    document.write('<script src="https://cdn.jotfor.ms/s/umd/latest/for-custom-widgets.js"><\/script>');
+  }
+</script>
+
+<style>
+  :root {
+    --q-text: #202124;      /* question text */
+    --opt-text: #41474A;    /* option text */
+    --teal: #006463;        /* primary teal */
+    --teal-dark: #00504F;   /* dark teal */
+    --outline: #7F9E9C;     /* checkbox / radio outline */
+    --focus: #FF2A79;       /* focus outline (pink) */
+    --err: #B3261E;
+    --info: #00504F;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: transparent; }
+  body { font-family: Arial, Helvetica, sans-serif; color: var(--opt-text); font-size: 14px; line-height: 1.45; }
+  #app { padding: 2px 2px 10px; }
+
+  fieldset { border: 0; margin: 0 0 22px; padding: 0; min-width: 0; }
+  legend { padding: 0; margin: 0 0 8px; font-size: 15px; font-weight: bold; color: var(--q-text); line-height: 1.4; }
+  .clar-title { display: block; font-size: 15px; font-weight: bold; color: var(--q-text); margin-bottom: 6px; }
+  .clar-text  { display: block; font-size: 15px; font-weight: bold; color: var(--q-text); }
+
+  /* Compact, native-looking checkboxes and radios */
+  .opt { display: flex; align-items: flex-start; gap: 9px; margin: 0; padding: 5px 0; cursor: pointer;
+         font-size: 14px; color: var(--opt-text); min-height: 28px; }
+  .opt input { -webkit-appearance: none; appearance: none; flex: none; width: 16px; height: 16px; margin: 2px 0 0;
+               background: #fff; border: 1.5px solid var(--outline); display: grid; place-content: center; cursor: pointer; }
+  .opt input[type=checkbox] { border-radius: 3px; }
+  .opt input[type=radio] { border-radius: 50%; }
+  .opt input[type=checkbox]:checked { background: var(--teal); border-color: var(--teal); }
+  .opt input[type=checkbox]:checked::after { content: ""; width: 4px; height: 8px; border: solid #FFFFFF;
+         border-width: 0 2px 2px 0; transform: translate(0, -1px) rotate(45deg); }
+  .opt input[type=radio]:checked { border-color: var(--teal); }
+  .opt input[type=radio]:checked::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--teal); }
+  .opt input:focus-visible, .other-box input[type=text]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .other-box { margin: 2px 0 6px 25px; }
+  .other-box label { display: block; font-size: 13px; color: var(--opt-text); margin-bottom: 4px; }
+  .other-box input[type=text] { width: 100%; max-width: 420px; padding: 8px 10px; font: inherit; font-size: 14px;
+         color: var(--q-text); background: #fff; border: 1px solid var(--outline); border-radius: 4px; }
+
+  .err  { margin-top: 6px; font-size: 13px; font-weight: bold; color: var(--err); }
+  .note { margin-top: 8px; font-size: 13px; color: var(--info); }
+  .clar-box { border-left: 3px solid var(--teal); padding-left: 12px; }
+
+  /* Developer mode (?dev=1 only) */
+  #dev { margin-top: 18px; padding: 10px; border: 1px dashed var(--outline); border-radius: 6px; font-size: 12px; background: #fafafa; }
+  #dev button { margin: 4px 6px 4px 0; padding: 6px 10px; font-size: 12px; cursor: pointer; border: 1px solid var(--teal);
+         background: #fff; color: var(--teal); border-radius: 4px; }
+  #dev pre, #dev textarea { width: 100%; white-space: pre-wrap; word-break: break-all; margin: 4px 0; font-size: 11px; }
+  #dev textarea { height: 70px; }
+  @media (max-width: 480px) { .other-box { margin-left: 25px; } .other-box input[type=text] { max-width: 100%; } }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Question 1 -->
+  <fieldset id="empSet" aria-describedby="empErr">
+    <legend>What best describes the employment situation of the relevant household members?</legend>
+    <div id="empOpts"></div>
+    <div class="err" id="empErr" role="alert" hidden></div>
+  </fieldset>
+
+  <!-- Question 2 -->
+  <fieldset id="incSet" aria-describedby="incErr">
+    <legend>What types of income does the household receive?</legend>
+    <div id="incOpts"></div>
+    <div class="err" id="incErr" role="alert" hidden></div>
+  </fieldset>
+
+  <!-- Cross-question clarification (shown only when it applies) -->
+  <fieldset id="clarSet" class="clar-box" aria-describedby="clarMsg" hidden>
+    <legend>
+      <span class="clar-title">Let's confirm your household income information.</span>
+      <span class="clar-text">You indicated that one or more household members are employed or self-employed but receive no income. Is this correct?</span>
+    </legend>
+    <div id="clarOpts"></div>
+    <div id="clarMsg" aria-live="polite">
+      <div class="note" id="clarNote" hidden></div>
+      <div class="err" id="clarErr" role="alert" hidden></div>
+    </div>
+  </fieldset>
+
+  <!-- Developer mode -->
+  <div id="dev" hidden>
+    <strong>Developer mode</strong><br>
+    <button type="button" id="devNext">Test Next / Validate</button>
+    <button type="button" id="devReset">Reset</button>
+    <div><strong>Validation status:</strong> <span id="devStatus"></span></div>
+    <div><strong>Current JSON (draft payload):</strong></div><pre id="devJson"></pre>
+    <div><strong>Value currently sent to Jotform:</strong></div><pre id="devSent"></pre>
+    <div><strong>Last sendSubmit():</strong></div><pre id="devSubmit"></pre>
+    <div><strong>Restore saved value (paste JSON):</strong></div>
+    <textarea id="devRestoreText" aria-label="Saved JSON to restore"></textarea>
+    <button type="button" id="devRestore">Restore</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------ *
+   * Question definitions (wording and options exactly as supplied)
+   * ------------------------------------------------------------------ */
+  var EMP = [
+    ["employed", "Employed full-time/part-time"], ["self", "Self-employed"], ["retired", "Retired"],
+    ["unemployed", "Unemployed"], ["student", "Student"], ["caregiver", "Caregiver/homemaker"],
+    ["unable", "Unable to work"], ["other", "Other"], ["unsure", "Unsure"]
+  ];
+  var INC = [
+    ["wages", "Wages"], ["selfemp", "Self-employment"], ["retirement", "Retirement"],
+    ["socsec", "Social Security"], ["unemployment", "Unemployment"], ["noincome", "No income"],
+    ["unsure", "Unsure/prefer to discuss"], ["other", "Other"]
+  ];
+  var CLAR = [
+    ["yes", "Yes, this is correct."], ["review", "I'd like to review my answers."],
+    ["discuss", "I'd prefer to discuss this with NDS."]
+  ];
+
+  /* ------------------------------------------------------------------ *
+   * State
+   * ------------------------------------------------------------------ */
+  var state = { emp: [], empOther: "", inc: [], incOther: "", clar: "", attempted: false };
+  var lastSent = { valid: false, value: "" };
+  var lastSubmitResult = null;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var hasJF = typeof window.JFCustomWidget !== "undefined";
+  var inFrame = window.self !== window.top;
+  var libMissing = !hasJF && inFrame;       // inside Jotform but the library did not load
+  var devMode = /[?&]dev=1/.test(location.search);
+  var jfReady = false;
+  var inputs = { emp: {}, inc: {}, clar: {} }, otherBox = {}, otherInput = {};
+
+  function has(arr, k) { return arr.indexOf(k) !== -1; }
+  function labelOf(defs, k) { for (var i = 0; i < defs.length; i++) if (defs[i][0] === k) return defs[i][1]; return ""; }
+  function keyOf(defs, label) { for (var i = 0; i < defs.length; i++) if (defs[i][1] === label) return defs[i][0]; return ""; }
+  function ordered(arr, defs) { return defs.map(function (d) { return d[0]; }).filter(function (k) { return has(arr, k); }); }
+
+  /* ------------------------------------------------------------------ *
+   * Build the option lists once (native inputs, never re-created -> focus is kept)
+   * ------------------------------------------------------------------ */
+  function build(group, defs, container, type, name, onToggle, withOther) {
+    defs.forEach(function (d) {
+      var key = d[0], label = document.createElement("label");
+      label.className = "opt";
+      var input = document.createElement("input");
+      input.type = type; input.name = name; input.value = key; input.id = name + "-" + key;
+      var span = document.createElement("span"); span.textContent = d[1];
+      label.appendChild(input); label.appendChild(span);
+      container.appendChild(label);
+      inputs[group][key] = input;
+      input.addEventListener("change", function () { onToggle(key, input.checked); });
+
+      if (withOther && key === "other") {            // optional explanation box under "Other"
+        var box = document.createElement("div"); box.className = "other-box"; box.hidden = true;
+        var lbl = document.createElement("label"); lbl.htmlFor = name + "-otherText"; lbl.textContent = "Please explain (optional)";
+        var txt = document.createElement("input"); txt.type = "text"; txt.id = name + "-otherText"; txt.maxLength = 250;
+        txt.autocomplete = "off";
+        box.appendChild(lbl); box.appendChild(txt); container.appendChild(box);
+        otherBox[group] = box; otherInput[group] = txt;
+        txt.addEventListener("input", function () {   // typing does NOT reset the clarification
+          state[group === "emp" ? "empOther" : "incOther"] = txt.value; commit(false);
+        });
+      }
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Selection rules
+   * ------------------------------------------------------------------ */
+  function empToggle(key, checked) {
+    var s = state.emp.slice();
+    if (checked) {
+      if (key === "unsure") s = ["unsure"];                         // Unsure clears everything else
+      else { s = s.filter(function (k) { return k !== "unsure"; }); if (!has(s, key)) s.push(key); } // others clear Unsure
+    } else s = s.filter(function (k) { return k !== key; });
+    state.emp = ordered(s, EMP);
+    if (!has(state.emp, "other")) state.empOther = "";             // deselecting Other clears its explanation
+    commit(true);
+  }
+  function incToggle(key, checked) {
+    var s = state.inc.slice();
+    if (checked) {
+      if (key === "noincome" || key === "unsure") s = [key];        // exclusive options clear every other selection
+      else { s = s.filter(function (k) { return k !== "noincome" && k !== "unsure"; }); if (!has(s, key)) s.push(key); }
+    } else s = s.filter(function (k) { return k !== key; });
+    state.inc = ordered(s, INC);
+    if (!has(state.inc, "other")) state.incOther = "";
+    commit(true);
+  }
+  function clarToggle(key) { state.clar = key; commit(false); }
+
+  /* Clarification applies when (Employed OR Self-employed) AND No income */
+  function clarApplicable() {
+    return (has(state.emp, "employed") || has(state.emp, "self")) && has(state.inc, "noincome");
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Validation and payload
+   * ------------------------------------------------------------------ */
+  function problems() {
+    var p = [];
+    if (!state.emp.length) p.push("employment");
+    if (!state.inc.length) p.push("income");
+    if (clarApplicable() && state.clar !== "yes" && state.clar !== "discuss") p.push("clarification");
+    return p;
+  }
+  function isValid() { return problems().length === 0; }
+
+  function payload() {
+    var applicable = clarApplicable();
+    var resp = applicable ? state.clar : "";
+    var empOther = has(state.emp, "other"), incOther = has(state.inc, "other");
+    return {
+      employment: {
+        selected: state.emp.map(function (k) { return labelOf(EMP, k); }),
+        unsure: has(state.emp, "unsure"),
+        other_selected: empOther,
+        other_explanation: empOther ? state.empOther.trim() : ""
+      },
+      income: {
+        selected: state.inc.map(function (k) { return labelOf(INC, k); }),
+        no_income: has(state.inc, "noincome"),
+        unsure_or_prefer_to_discuss: has(state.inc, "unsure"),
+        other_selected: incOther,
+        other_explanation: incOther ? state.incOther.trim() : ""
+      },
+      clarification: {
+        applicable: applicable,
+        response: resp ? labelOf(CLAR, resp) : "",
+        confirmed_no_income: resp === "yes",
+        professional_follow_up: resp === "discuss",
+        review_requested: resp === "review"
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Rendering
+   * ------------------------------------------------------------------ */
+  function showErr(id, text) { var e = $(id); e.hidden = !text; e.textContent = text || ""; }
+
+  function render() {
+    // Reflect state in the inputs
+    EMP.forEach(function (d) { inputs.emp[d[0]].checked = has(state.emp, d[0]); });
+    INC.forEach(function (d) { inputs.inc[d[0]].checked = has(state.inc, d[0]); });
+    CLAR.forEach(function (d) { inputs.clar[d[0]].checked = state.clar === d[0]; });
+
+    otherBox.emp.hidden = !has(state.emp, "other"); if (otherInput.emp.value !== state.empOther) otherInput.emp.value = state.empOther;
+    otherBox.inc.hidden = !has(state.inc, "other"); if (otherInput.inc.value !== state.incOther) otherInput.inc.value = state.incOther;
+
+    var applicable = clarApplicable();
+    $("clarSet").hidden = !applicable;
+
+    // Informational note while the respondent chose to review (not an error)
+    var note = $("clarNote");
+    note.hidden = !(applicable && state.clar === "review");
+    note.textContent = note.hidden ? "" : "You can update your answers above. If this still applies afterwards, you will be asked to confirm again.";
+
+    // Errors only appear after the respondent tried to continue (never on first load)
+    var a = state.attempted, p = problems();
+    showErr("empErr", a && has(p, "employment") ? "Required: please select at least one option." : "");
+    showErr("incErr", a && has(p, "income") ? "Required: please select at least one option." : "");
+    showErr("clarErr", a && has(p, "clarification")
+      ? (state.clar === "review" ? "Please update your answers above, or choose another option to continue."
+                                 : "Required: please choose one of the options.") : "");
+    $("empSet").setAttribute("aria-invalid", a && has(p, "employment") ? "true" : "false");
+    $("incSet").setAttribute("aria-invalid", a && has(p, "income") ? "true" : "false");
+
+    if (libMissing) showErr("empErr", "Connection problem: this section could not connect to the form. Please refresh the page.");
+    updateDev();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Sending data to Jotform
+   * ------------------------------------------------------------------ */
+  function publish() {
+    var ok = isValid();
+    // NEVER send a non-empty value while required answers are incomplete.
+    lastSent = { valid: ok, value: ok ? JSON.stringify(payload()) : "" };
+    if (hasJF && jfReady) {
+      try { JFCustomWidget.sendData({ valid: lastSent.valid, value: lastSent.value }); } catch (e) {}
+      // Undocumented (exists in Jotform's widget library): ask Jotform to remove a stale "required" message once valid.
+      // Feature-detected and wrapped so nothing breaks if it is absent.
+      if (ok && typeof JFCustomWidget.hideWidgetError === "function") {
+        try { JFCustomWidget.hideWidgetError(); } catch (e) {}
+      }
+    }
+  }
+
+  /* One place for every state change. `selectionChanged` = an option was toggled (not just text typing). */
+  function commit(selectionChanged) {
+    if (selectionChanged) state.clar = "";                 // changing answers clears the previous clarification
+    if (!clarApplicable()) state.clar = "";                // condition gone -> hide and clear the answer
+    render(); publish();
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Submit handling (called by Jotform's "submit" event and by the dev button)
+   * ------------------------------------------------------------------ */
+  function handleSubmit() {
+    state.attempted = true;
+    var ok = isValid();
+    var result = ok ? { valid: true, value: JSON.stringify(payload()) } : { valid: false, value: "" };
+    render();
+    lastSubmitResult = result;
+    return result;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Restore previously saved answers (value delivered by Jotform's ready event)
+   * ------------------------------------------------------------------ */
+  function restore(raw) {
+    if (typeof raw !== "string" || !raw) return false;
+    var data;
+    try { data = JSON.parse(raw); } catch (e) { return false; }
+    if (!data || typeof data !== "object") return false;
+    var emp = data.employment || {}, inc = data.income || {}, cl = data.clarification || {};
+    function keys(defs, arr) {
+      return (Array.isArray(arr) ? arr : []).map(function (l) { return keyOf(defs, l); }).filter(Boolean);
+    }
+    var e = keys(EMP, emp.selected), i = keys(INC, inc.selected);
+    if (has(e, "unsure")) e = ["unsure"];                                   // re-apply exclusivity rules
+    if (has(i, "noincome")) i = ["noincome"]; else if (has(i, "unsure")) i = ["unsure"];
+    state.emp = ordered(e, EMP); state.inc = ordered(i, INC);
+    state.empOther = has(state.emp, "other") && typeof emp.other_explanation === "string" ? emp.other_explanation : "";
+    state.incOther = has(state.inc, "other") && typeof inc.other_explanation === "string" ? inc.other_explanation : "";
+    state.clar = clarApplicable() ? keyOf(CLAR, cl.response) : "";
+    state.attempted = false;
+    return true;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Developer mode
+   * ------------------------------------------------------------------ */
+  function updateDev() {
+    if (!devMode) return;
+    $("dev").hidden = false;
+    var p = problems();
+    $("devStatus").textContent = p.length ? "INVALID - missing: " + p.join(", ") : "VALID";
+    $("devJson").textContent = JSON.stringify(payload(), null, 2);
+    $("devSent").textContent = "valid=" + lastSent.valid + "\nvalue=" + (lastSent.value || '""');
+    $("devSubmit").textContent = lastSubmitResult ? "sendSubmit(" + JSON.stringify(lastSubmitResult) + ")" : "(not called yet)";
+  }
+  $("devNext").addEventListener("click", function () { handleSubmit(); updateDev(); });
+  $("devReset").addEventListener("click", function () {
+    state = { emp: [], empOther: "", inc: [], incOther: "", clar: "", attempted: false };
+    lastSubmitResult = null; commit(false);
+  });
+  $("devRestore").addEventListener("click", function () {
+    if (restore($("devRestoreText").value)) commit(false);
+    else $("devSubmit").textContent = "Restore failed: invalid JSON";
+  });
+
+  /* ------------------------------------------------------------------ *
+   * Setup
+   * ------------------------------------------------------------------ */
+  build("emp", EMP, $("empOpts"), "checkbox", "emp", empToggle, true);
+  build("inc", INC, $("incOpts"), "checkbox", "inc", incToggle, true);
+  build("clar", CLAR, $("clarOpts"), "radio", "clar", clarToggle, false);
+
+  function resizeFrame() {
+    if (hasJF && jfReady) {
+      try { JFCustomWidget.requestFrameResize({ height: $("app").offsetHeight + 12 }); } catch (e) {}
+    }
+  }
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(resizeFrame).observe($("app"));
+  window.addEventListener("load", resizeFrame);
+
+  if (hasJF) {
+    // Subscribe to "ready" first; the submit subscription is registered once, inside it.
+    JFCustomWidget.subscribe("ready", function (data) {
+      jfReady = true;
+      if (data && typeof data.value === "string" && data.value) restore(data.value);   // saved value from Jotform
+      JFCustomWidget.subscribe("submit", function () {
+        var r = handleSubmit();
+        // Invalid -> {valid:false, value:""}; valid -> {valid:true, value:<JSON string>}
+        JFCustomWidget.sendSubmit(r);
+      });
+      commit(false); resizeFrame();
+    });
+  } else if (libMissing && window.console) {
+    console.error("NDS Page 12 widget: JFCustomWidget library failed to load.");
+  }
+
+  commit(false);
+})();
+</script>
+</body>
+</html>
